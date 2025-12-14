@@ -1,0 +1,53 @@
+{
+  "name": "dummy_backend_structure",
+  "version": "1.0.0",
+  "description": "A scalable and modular REST API backend structure",
+  "main": "server.js",
+  "scripts": {
+    "dev": "nodemon server.js",
+    "start": "node server.js",
+    "docs": "node swagger-ui-server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "Ashish Gupta",
+  "license": "ISC",
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.893.0",
+    "@aws-sdk/client-textract": "^3.893.0",
+    "@napi-rs/canvas": "^0.1.80",
+    "aws-sdk": "^2.1692.0",
+    "axios": "^1.12.2",
+    "bcrypt": "^6.0.0",
+    "bcryptjs": "^3.0.2",
+    "compression": "^1.8.1",
+    "cors": "^2.8.5",
+    "docx": "^9.5.1",
+    "dotenv": "^17.2.2",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.1",
+    "helmet": "^8.1.0",
+    "joi": "^17.13.3",
+    "jsonwebtoken": "^9.0.2",
+    "mammoth": "^1.11.0",
+    "mongoose": "^8.16.3",
+    "morgan": "^1.10.1",
+    "multer": "^2.0.2",
+    "multer-s3": "^3.0.1",
+    "node-fetch": "^2.7.0",
+    "node-poppler": "^8.0.4",
+    "nodemailer": "^7.0.5",
+    "openai": "^5.22.0",
+    "pdf-parse": "^1.1.1",
+    "redis": "^4.6.0",
+    "sharp": "^0.34.4",
+    "swagger-ui-express": "^5.0.0",
+    "tesseract.js": "^6.0.1",
+    "tesseract.js-node": "^0.1.0",
+    "uuid": "^13.0.0",
+    "winston": "^3.17.0",
+    "yamljs": "^0.3.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  }
+}

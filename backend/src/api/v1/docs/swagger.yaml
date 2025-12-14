@@ -1,0 +1,467 @@
+openapi: 3.0.0
+info:
+  title: UPSC Admin Panel API
+  description: API documentation for UPSC Admin Panel - User Management and Test System
+  version: 1.0.0
+  contact:
+    name: UPSC Admin Panel Support
+    email: support@upscadmin.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:5002/api/v1
+    description: Development server
+  - url: https://api.upscadmin.com/api/v1
+    description: Production server
+
+tags:
+  - name: Users
+    description: User management operations
+  - name: Authentication
+    description: Authentication and authorization
+  - name: Tests
+    description: Test management operations
+  - name: Student Auth
+    description: Student authentication operations
+
+paths:
+  /users/account/delete:
+    delete:
+      tags:
+        - Users
+      summary: Delete Own Account
+      description: |
+        Allows authenticated users to delete their own account and all associated data.
+        
+        **Security Features:**
+        - Requires password verification for security
+        - Only allows users to delete their own account
+        - Comprehensive data cleanup including test attempts, questions, and student records
+        - Sends confirmation email to user
+        
+        **Data Deleted:**
+        - User account and profile information
+        - Student record
+        
+        **Important Notes:**
+        - This action is irreversible
+        - User will be logged out immediately after deletion
+        - Confirmation email will be sent to the user's email address
+      operationId: deleteOwnAccount
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - password
+              properties:
+                password:
+                  type: string
+                  format: password
+                  description: User's current password for verification
+                  example: "userPassword123"
+                  minLength: 6
+                  maxLength: 128
+            examples:
+              valid_request:
+                summary: Valid deletion request
+                value:
+                  password: "userPassword123"
+              invalid_password:
+                summary: Invalid password example
+                value:
+                  password: "wrongPassword"
+      responses:
+        '200':
+          description: Account deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Account deleted successfully"
+                  data:
+                    type: object
+                    properties:
+                      deletedUserId:
+                        type: string
+                        format: uuid
+                        description: ID of the deleted user
+                        example: "68fba44b9f25f72958d4dfb0"
+                      deletedUserName:
+                        type: string
+                        description: Full name of the deleted user
+                        example: "John Doe"
+                      deletedEmail:
+                        type: string
+                        format: email
+                        description: Email address of the deleted user
+                        example: "john.doe@example.com"
+                      cleanupSummary:
+                        type: object
+                        description: Summary of data deleted during cleanup
+                        properties:
+                          studentRecord:
+                            type: integer
+                            description: Number of student records deleted
+                            example: 1
+              examples:
+                successful_deletion:
+                  summary: Successful account deletion
+                  value:
+                    success: true
+                    message: "Account deleted successfully"
+                    data:
+                      deletedUserId: "68fba44b9f25f72958d4dfb0"
+                      deletedUserName: "John Doe"
+                      deletedEmail: "john.doe@example.com"
+                      cleanupSummary:
+                        studentRecord: 1
+        '400':
+          description: Bad Request - Missing or invalid password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                missing_password:
+                  summary: Missing password
+                  value:
+                    success: false
+                    message: "Password is required to delete account"
+                    statusCode: 400
+                invalid_password:
+                  summary: Invalid password format
+                  value:
+                    success: false
+                    message: "Password must be at least 6 characters long"
+                    statusCode: 400
+        '401':
+          description: Unauthorized - Invalid password or authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_password:
+                  summary: Wrong password provided
+                  value:
+                    success: false
+                    message: "Invalid password"
+                    statusCode: 401
+                unauthorized:
+                  summary: No authentication token
+                  value:
+                    success: false
+                    message: "Access denied. No token provided."
+                    statusCode: 401
+        '404':
+          description: Not Found - User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                user_not_found:
+                  summary: User not found
+                  value:
+                    success: false
+                    message: "User not found"
+                    statusCode: 404
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                server_error:
+                  summary: Server error during deletion
+                  value:
+                    success: false
+                    message: "Internal server error"
+                    statusCode: 500
+
+  /users:
+    get:
+      tags:
+        - Users
+      summary: Get All Users
+      description: Retrieve a list of all users (Admin only)
+      operationId: getUsers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: Page number for pagination
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Number of users per page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: List of users retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Users retrieved successfully"
+                  data:
+                    type: object
+                    properties:
+                      users:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/User'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Admin access required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token obtained from login endpoint.
+        Include the token in the Authorization header as: `Bearer <token>`
+
+  schemas:
+    User:
+      type: object
+      properties:
+        _id:
+          type: string
+          format: uuid
+          description: Unique user identifier
+          example: "68fba44b9f25f72958d4dfb0"
+        fullName:
+          type: string
+          description: User's full name
+          example: "John Doe"
+        email:
+          type: string
+          format: email
+          description: User's email address
+          example: "john.doe@example.com"
+        mobile:
+          type: string
+          description: User's mobile number
+          example: "+1234567890"
+        role:
+          type: string
+          enum: [Admin, Student]
+          description: User's role in the system
+          example: "Student"
+        isActive:
+          type: boolean
+          description: Whether the user account is active
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          description: Account creation timestamp
+          example: "2024-01-15T10:30:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: Last update timestamp
+          example: "2024-01-15T10:30:00Z"
+      required:
+        - _id
+        - fullName
+        - email
+        - role
+        - isActive
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          description: Error message
+          example: "An error occurred"
+        statusCode:
+          type: integer
+          description: HTTP status code
+          example: 400
+        errors:
+          type: array
+          items:
+            type: string
+          description: Additional error details
+          example: ["Validation failed"]
+      required:
+        - success
+        - message
+        - statusCode
+
+    Pagination:
+      type: object
+      properties:
+        currentPage:
+          type: integer
+          description: Current page number
+          example: 1
+        totalPages:
+          type: integer
+          description: Total number of pages
+          example: 5
+        totalItems:
+          type: integer
+          description: Total number of items
+          example: 50
+        itemsPerPage:
+          type: integer
+          description: Number of items per page
+          example: 10
+        hasNextPage:
+          type: boolean
+          description: Whether there is a next page
+          example: true
+        hasPrevPage:
+          type: boolean
+          description: Whether there is a previous page
+          example: false
+
+    DeleteAccountRequest:
+      type: object
+      required:
+        - password
+      properties:
+        password:
+          type: string
+          format: password
+          description: User's current password for verification
+          example: "userPassword123"
+          minLength: 6
+          maxLength: 128
+
+    DeleteAccountResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Account deleted successfully"
+        data:
+          type: object
+          properties:
+            deletedUserId:
+              type: string
+              format: uuid
+              example: "68fba44b9f25f72958d4dfb0"
+            deletedUserName:
+              type: string
+              example: "John Doe"
+            deletedEmail:
+              type: string
+              format: email
+              example: "john.doe@example.com"
+            cleanupSummary:
+              type: object
+              properties:
+                testAttempts:
+                  type: integer
+                  example: 0
+                questions:
+                  type: integer
+                  example: 0
+                questionFiles:
+                  type: integer
+                  example: 0
+                tests:
+                  type: integer
+                  example: 0
+                studentRecord:
+                  type: integer
+                  example: 1
+
+examples:
+  DeleteAccountExamples:
+    successful_deletion:
+      summary: Successful account deletion
+      description: Example of a successful account deletion response
+      value:
+        success: true
+        message: "Account deleted successfully"
+        data:
+          deletedUserId: "68fba44b9f25f72958d4dfb0"
+          deletedUserName: "John Doe"
+          deletedEmail: "john.doe@example.com"
+          cleanupSummary:
+            testAttempts: 5
+            questions: 12
+            questionFiles: 3
+            tests: 2
+            studentRecord: 1
+
+    error_responses:
+      invalid_password:
+        summary: Invalid password error
+        description: Error when user provides wrong password
+        value:
+          success: false
+          message: "Invalid password"
+          statusCode: 401
+
+      missing_password:
+        summary: Missing password error
+        description: Error when password is not provided
+        value:
+          success: false
+          message: "Password is required to delete account"
+          statusCode: 400
+
+      user_not_found:
+        summary: User not found error
+        description: Error when user account doesn't exist
+        value:
+          success: false
+          message: "User not found"
+          statusCode: 404
